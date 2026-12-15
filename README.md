@@ -50,7 +50,10 @@ Verification and authentication is performed via EIP-191, using the `address` fi
 let signer: Vec<u8> = message.verify_eip191(&signature).unwrap();
 ```
 
-Time constraints (expiration and not-before) can be validated at current or specific times:
+The validity interval includes the start and excludes the expiration instant.
+SIWE timestamps require an RFC 3339 date and time separated by `T` or `t`.
+Leap seconds are unsupported. The original signed text is preserved, including
+fractional digits beyond the precision of the verification clock.
 
 ```rust
 # use signinwithethereum::Message;
