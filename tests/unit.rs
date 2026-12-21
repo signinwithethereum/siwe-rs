@@ -269,7 +269,9 @@ Issued At: 2026-01-01T00:00:00Z";
         "6932b553cfca65ddf9419a642bd314544b6bc74a84af3fc540b81c18c8b9d8823b2c7ae6853ed5b70da9d14a44a5dba2a32b3ed5635a64b4b57a590e174cf6461b",
     )
     .unwrap();
-    parsed.verify_eip191(&signature).expect("verification must succeed for unchecksummed-address message");
+    parsed
+        .verify_eip191(&signature)
+        .expect("verification must succeed for unchecksummed-address message");
 }
 
 #[test]
@@ -321,4 +323,46 @@ fn reject_non_empty_separator_lines() {
         err.to_string().contains("blank line after address"),
         "unexpected error: {err}"
     );
+}
+
+#[test]
+fn rejects_malformed_message_timestamps() {
+    let base = "example.com wants you to sign in with your Ethereum account:\n\
+                0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2\n\n\n\
+                URI: https://example.com\nVersion: 1\nChain ID: 1\nNonce: 12345678\n\
+                Issued At: 2024-02-29T12:00:00Z\n\
+                Expiration Time: 2024-02-29T12:00:00.001Z\n\
+                Not Before: 2024-02-29T13:00:00+01:00";
+    let message: Message = base.parse().unwrap();
+    assert!(message.valid_at(message.not_before.as_ref().unwrap().as_ref()));
+    assert!(!message.valid_at(message.expiration_time.as_ref().unwrap().as_ref()));
+
+    for line in base.lines().rev().take(3) {
+        let (field, _) = line.split_once(": ").unwrap();
+        for bad in [
+            "not-a-date",
+            "",
+            "2024-02-30T12:00:00Z",
+            "2024-02-29 12:00:00Z",
+            "2024-02-29T12:00:00+24:00",
+            "2024-02-29T12:00:00+00:60",
+            "2016-12-31T23:59:60Z",
+            "2024-02-29T12:00:00Z\n ",
+        ] {
+            let text = base.replace(line, &format!("{field}: {bad}"));
+            assert!(text.parse::<Message>().is_err(), "{field} = {bad:?}");
+        }
+    }
+}
+
+#[test]
+fn preserves_fractional_bounds_and_lowercase_timestamps() {
+    use signinwithethereum::TimeStamp;
+    let text = "2024-02-29t12:00:00.0000000001z";
+    let bound: TimeStamp = text.parse().unwrap();
+    let clock: TimeStamp = "2024-02-29T13:30:00.0000000000+01:30".parse().unwrap();
+    assert_eq!(bound.to_string(), text);
+    assert!(bound > *clock.as_ref());
+    assert_ne!(bound, *clock.as_ref());
+    assert_eq!(clock, *clock.as_ref());
 }
