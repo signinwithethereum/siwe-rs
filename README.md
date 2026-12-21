@@ -2,6 +2,8 @@
 
 This crate provides a pure Rust implementation of [EIP-4361: Sign In With Ethereum](https://eips.ethereum.org/EIPS/eip-4361).
 
+[Report a security vulnerability privately](https://github.com/signinwithethereum/siwe-rs/blob/main/SECURITY.md).
+
 ## Installation
 
 ```toml
