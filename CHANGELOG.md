@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.2
+
+### Fixed
+
+- Require the SIWE date and time separator and reject unsupported leap seconds. Preserve fractional precision when comparing the start and expiration of a message.
+
 ## 0.8.1
 
 ### Fixed
